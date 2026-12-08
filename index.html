@@ -115,6 +115,23 @@
   .status-label { align-self: start; background: var(--ink); color: var(--screen); padding-inline: .35em; }
   #status { block-size: 2.85em; overflow: auto; overflow-wrap: anywhere; }
   h1, .commands, .readout, .status-line { filter: blur(.25px); }
+  /* ---- מסגרת צופה (viewfinder) בסגנון VCR: קווים ופינות בלבד, שני צבעים ---- */
+  .terminal { line-height: 1.5; }
+  .screen { position: relative; outline: 1px solid; outline-offset: 5px; padding: clamp(.75rem, 2.4vw, 1.4rem); }
+  .screen::before, .screen::after, .matrix::before, .matrix::after {
+    content: ""; position: absolute; inline-size: 1.1rem; block-size: 1.1rem; pointer-events: none;
+  }
+  .screen::before { inset-block-start: -5px; inset-inline-start: -5px; border-block-start: 4px solid; border-inline-start: 4px solid; }
+  .screen::after { inset-block-end: -5px; inset-inline-end: -5px; border-block-end: 4px solid; border-inline-end: 4px solid; }
+  .matrix { position: relative; width: min(100%, 56svh, 28rem); padding: .6rem; }
+  .matrix::before { inset-block-start: 0; inset-inline-end: 0; border-block-start: 3px solid; border-inline-end: 3px solid; }
+  .matrix::after { inset-block-end: 0; inset-inline-start: 0; border-block-end: 3px solid; border-inline-start: 3px solid; }
+  #qr { outline-offset: 5px; }
+  .work { padding-block: 1rem; gap: clamp(1.2rem, 5vw, 3.5rem); }
+  .prompt { border-width: 2px; padding: .4em .7em; }
+  .slots li { border-width: 2px; }
+  .action { padding-block: .12em; }
+  h1 { letter-spacing: .06em; }
   @media (max-width: 45rem) {
     .work { grid-template-columns: 1fr; gap: .6rem; }
     .commands { grid-column: 1; grid-row: 2; }
