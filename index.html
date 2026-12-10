@@ -29,7 +29,9 @@
   }
   * { box-sizing: border-box; }
   body {
-    margin: 0; min-height: 100svh; background: #008080; color: #000;
+    /* The window always fits the screen: no page scroll. The drawing area takes what is left. */
+    margin: 0; height: 100vh; height: 100dvh; overflow: hidden; display: flex; flex-direction: column;
+    background: #008080; color: #000;
     font: 15px/1.35 var(--font); padding: clamp(.4rem, 2vw, 1.5rem);
     padding-left: max(clamp(.4rem, 2vw, 1.5rem), env(safe-area-inset-left)); padding-right: max(clamp(.4rem, 2vw, 1.5rem), env(safe-area-inset-right));
     padding-bottom: max(clamp(.4rem, 2vw, 1.5rem), env(safe-area-inset-bottom));
@@ -46,6 +48,9 @@
     box-shadow: inset -1px -1px var(--lo), inset 1px 1px #DFDFDF, 5px 5px 0 #004D4D;
     padding: 3px; width: min(100%, 74rem); margin-inline: auto; position: relative;
   }
+  #app { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  #app > * { flex: none; }
+  #app > .body { flex: 1 1 auto; min-height: 0; }
   .titlebar {
     background: linear-gradient(90deg, var(--navy), #1084D0); color: #fff; font-weight: bold;
     display: flex; justify-content: space-between; align-items: center; padding: 3px 5px; gap: .5rem; font-family: var(--pixel);
@@ -92,7 +97,8 @@
   .addr input:focus { outline: 1px dotted #000; outline-offset: -4px; }
 
   /* ---- body: toolbox | canvas | side ---- */
-  .body { display: grid; grid-template-columns: auto minmax(0, 1fr) 11.5rem; gap: 4px; padding: 4px; align-items: start; }
+  .body { display: grid; grid-template-columns: auto minmax(0, 1fr) 11.5rem; grid-template-rows: minmax(0, 1fr); gap: 4px; padding: 4px; align-items: stretch; }
+  .toolbox, .side { min-height: 0; overflow: hidden; }
   .toolbox { display: grid; grid-template-columns: repeat(2, 2.4rem); gap: 2px; padding: 4px; align-content: start; }
   .tool { width: 2.4rem; height: 2.4rem; padding: 0; }
   .tool svg { width: 1.6rem; height: 1.6rem; image-rendering: pixelated; display: block; }
@@ -103,13 +109,13 @@
   .menu button:disabled { color: var(--lo); }
   .tool-sep { grid-column: 1 / -1; height: 1px; background: var(--lo); box-shadow: 0 1px var(--hi); margin: 3px 0; }
   .tool.txt { font-size: 1.1rem; font-weight: bold; }
-  .stage { position: relative; height: min(72vh, 42rem); height: min(72svh, 42rem); min-height: 20rem; padding: 0; overflow: hidden; }
+  .stage { position: relative; height: auto; min-height: 0; padding: 0; overflow: hidden; }
   .view { scrollbar-width: none; }
   .view::-webkit-scrollbar { display: none; }
   .view { position: relative; width: 100%; height: 100%; overflow: auto; direction: ltr; display: flex; background: #808080; }
   #canvas { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; margin: auto; display: block; image-rendering: pixelated; touch-action: none; cursor: crosshair; background: #fff; flex: none; }
   #canvas[hidden] { display: none; }
-  .sheet { margin: auto; width: min(86%, 26rem); aspect-ratio: 1; background: #fff; border: 1px solid #000; flex: none; }
+  .sheet { margin: auto; height: min(86%, 26rem); max-width: 86%; aspect-ratio: 1; background: #fff; border: 1px solid #000; flex: none; }
   .sheet[hidden] { display: none; }
   .balloon {
     position: absolute; inset-inline: .6rem; bottom: .6rem; background: #FFFFE1; border: 1px solid #000;
@@ -138,14 +144,21 @@
   /* ---- dialogs ---- */
   .backdrop { position: fixed; inset: 0; display: grid; place-items: center; background: #0004; z-index: 50; padding: 1rem; }
   .backdrop[hidden] { display: none; }
-  .dialog { width: min(100%, 25rem); }
-  .dialog .content { display: flex; gap: 14px; padding: 16px 14px; align-items: flex-start; }
+  .dialog { width: min(100%, 25rem); max-height: calc(100vh - 2rem); max-height: calc(100dvh - 2rem); display: flex; flex-direction: column; }
+  .dialog > * { flex: none; }
+  /* Long text scrolls inside the dialog by swipe or wheel, so OK always stays on screen */
+  .dialog .content { display: flex; gap: 14px; padding: 16px 14px; align-items: flex-start; flex: 0 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+  .dialog .content::-webkit-scrollbar { display: none; }
+  @media (max-width: 30rem), (max-height: 34rem) {
+    .dialog .content { font-size: .88em; padding: 10px; gap: 8px; }
+    .dialog .icon { font-size: 1.4rem; }
+  }
   .dialog .icon { font-size: 2rem; line-height: 1; flex: none; }
   .dialog .buttons { display: flex; gap: 8px; justify-content: center; padding: 0 8px 10px; flex-wrap: wrap; }
   .dialog .buttons .b95 { min-width: 6rem; }
 
   @media (max-width: 52rem) {
-    .body { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "tools side" "stage stage"; }
+    .body { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "tools side" "stage stage"; }
     .toolbox { grid-area: tools; grid-template-columns: repeat(auto-fill, 2.4rem); justify-content: start; }
     .stage { grid-area: stage; }
     .side { grid-area: side; width: 8.5rem; }
@@ -154,19 +167,52 @@
     .mini-wrap { padding: 2px; }
     #mini { width: 88px !important; height: 88px !important; }
     .tool-sep { display: none; }
-    .stage { height: 62vh; height: 62svh; min-height: 18rem; }
     .addr input { font-size: 16px; }
-    .swatches { grid-template-columns: repeat(auto-fill, minmax(24px, 1fr)); }
-    .swatches { width: 100%; }
-    .swatch { width: auto; aspect-ratio: 1; height: auto; }
-    .statusbar { grid-template-columns: 1fr; }
+    /* Small screens: every row stays one line high, so the drawing gets the room */
+    .palette-row { flex-wrap: nowrap; }
+    .swatches { display: flex; flex: 1 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+    .swatches::-webkit-scrollbar { display: none; }
+    .swatch { flex: none; width: 2rem; height: 2rem; }
+    .statusbar { grid-template-columns: minmax(0, 1fr) auto; }
+    .statusbar p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #coords { display: none; }
+    .addr { flex-wrap: nowrap; }
+    .addr input { flex-basis: 0; }
+  }
+  @media (max-width: 22rem) {
+    .side { width: auto; }
+    #mini { width: 64px !important; height: 64px !important; }
+  }
+  /* Short windows (phone on its side): smaller preview, no separate status rows */
+  @media (max-height: 32rem) {
+    .addr { padding: 2px 4px; }
+    #mini { width: 64px !important; height: 64px !important; }
+    .side { width: auto; }
   }
   /* Touch devices: 44px targets (Apple HIG / Material). Layout wraps to fit the space. */
   @media (pointer: coarse) {
     .toolbox { grid-template-columns: repeat(auto-fill, 2.75rem); }
     .tool { width: 2.75rem; height: 2.75rem; }
     .swatches { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 2px; }
-    .swatch { min-height: 44px; }
+    .swatch { min-height: 44px; min-width: 44px; }
+  }
+  /* Short and wide (phone on its side): tools | drawing | preview side by side, like the desktop */
+  @media (max-height: 32rem) and (min-width: 36rem) {
+    .titlebar { padding-block: 1px; }
+    .menubar { padding: 0; }
+    .body { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr); grid-template-areas: "tools stage side"; }
+    .toolbox { grid-template-columns: repeat(3, 2.4rem); padding: 0; }
+    .tool-sep { display: none; }
+    .side .hint, .side legend { display: none; }
+  }
+  @media (max-height: 32rem) and (min-width: 36rem) and (pointer: coarse) {
+    .toolbox { grid-template-columns: repeat(3, 2.75rem); }
+  }
+  @media (max-height: 24rem) and (min-width: 36rem) {
+    .toolbox { grid-template-columns: repeat(4, 2.4rem); }
+  }
+  @media (max-height: 24rem) and (min-width: 36rem) and (pointer: coarse) {
+    .toolbox { grid-template-columns: repeat(4, 2.75rem); }
   }
 </style>
 </head>
@@ -278,9 +324,9 @@
   </div>
 </div>
 
-<script src="qart-kit.js?v=20261210-2"></script>
-<script src="qr-engine.js?v=20261210-2"></script>
-<script src="regions.js?v=20261210-2"></script>
-<script src="app.js?v=20261210-2"></script>
+<script src="qart-kit.js?v=20261210-3"></script>
+<script src="qr-engine.js?v=20261210-3"></script>
+<script src="regions.js?v=20261210-3"></script>
+<script src="app.js?v=20261210-3"></script>
 </body>
 </html>

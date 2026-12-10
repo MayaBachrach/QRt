@@ -1128,13 +1128,16 @@ $("prompt").addEventListener("submit", (event) => {
 window.addEventListener("beforeunload", (event) => {
   if (dirty) { event.preventDefault(); event.returnValue = ""; }
 });
-window.addEventListener("resize", () => {
+function onViewResize() {
   if (!code) return;
   const wasFit = cell === fitCell;
   updateFit();
   if (wasFit || cell < fitCell) cell = fitCell;
   draw();
-});
+}
+// The drawing area changes size with the window and with the layout around it
+if (window.ResizeObserver) new ResizeObserver(onViewResize).observe(view);
+else window.addEventListener("resize", onViewResize);
 
 setTitle();
 blankMini();
