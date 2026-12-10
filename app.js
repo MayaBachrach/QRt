@@ -106,9 +106,9 @@ const ICONS = {
   fill: [   // paint roller
     "................",
     ".KKKKKKKKKKKK...",
-    "KBBBBBBBBBBBBK..",
-    "KBWWBBBBBBBBBKK.",
-    "KBBBBBBBBBBBBK.K",
+    "KRRRRRRRRRRRRK..",
+    "KRWWRRRRRRRRRKK.",
+    "KRRRRRRRRRRRRK.K",
     ".KKKKKKKKKKKK..K",
     "...............K",
     "........KKKKKKK.",
@@ -171,7 +171,7 @@ ICONS.redo = ICONS.undo.map((row) => [...row].reverse().join(""));
 ICONS.plus = grid(11, (x, y) => (x >= 4 && x <= 6) || (y >= 4 && y <= 6));
 ICONS.minus = grid(11, (x, y) => y >= 4 && y <= 6);
 ICONS.fit = grid(12, (x, y) => (x < 4 || x > 7) && (y < 4 || y > 7) && (x === 0 || x === 11 || y === 0 || y === 11));
-const ICON_COLORS = { K: "#000", Y: "#FFE000", W: "#FFF", P: "#F08080", B: "#0000C0", G: "#808080" };
+const ICON_COLORS = { K: "#000", R: "#E00000", Y: "#FFE000", W: "#FFF", P: "#F08080", B: "#0000C0", G: "#808080" };
 function iconSvg(rows) {
   const rects = [];
   let x0 = 99, x1 = -1, y0 = 99, y1 = -1;       // centre the drawing inside the 16 x 16 box
