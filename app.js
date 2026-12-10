@@ -26,6 +26,7 @@ let busy = false;
 let searching = false;
 let dirty = false;
 let hover = -1;
+let marquee = null;   // fill tool: {x0, y0, x1, y1, kb} in module coordinates
 let hoverTag = -1;
 const kb = { draw: false, hand: false };   // Enter held = drawing, Space held = hand
 let cleared = [];            // areas already cleared, kept out of later searches
@@ -100,20 +101,22 @@ const ICONS = {
     "................",
     "K.K.K.K.K.K.K.K."
   ],
-  picker: [
-    "..........KKK...",
-    ".........KBBBK..",
-    "........KKBBBK..",
-    ".......KKKBBK...",
-    "......KKKKK.....",
-    ".....KWKKK......",
-    "....KWWK........",
-    "...KWWK.........",
-    "..KWWK..........",
-    ".KWWK...........",
-    "KWWK............",
-    "KKK............."
+  fill: [
+    "................",
+    "......KKKK......",
+    "....KK....KK....",
+    "...K........K...",
+    "...K.KKKKKK.K...",
+    "..KKKKKKKKKKKK..",
+    "..KWWWWWWWWWWK..",
+    "..KWWWWWWWWWWK..",
+    "..KBBBBBBBBBBK..",
+    "..KBBBBBBBBBBK..",
+    "...KBBBBBBBBK...",
+    "...KBBBBBBBBK...",
+    "....KKKKKKKK...."
   ]
+
 };
 const grid = (n, on) => Array.from({ length: n }, (_, y) => Array.from({ length: n }, (_, x) => (on(x, y) ? "K" : ".")).join(""));
 ICONS.save = [
@@ -194,10 +197,11 @@ function setColor(rgb) {
   return true;
 }
 setColor(BLACK);
-const toolCursor = (name) => (name === "picker" ? "copy" : name === "area" ? "default" : name === "hand" ? "grab" : "crosshair");
+const toolCursor = (name) => (name === "fill" ? "crosshair" : name === "area" ? "default" : name === "hand" ? "grab" : "crosshair");
 function setTool(name) {
   const leavingArea = tool === "area" && name !== "area" && code && cleared.length && cell === fitCell;
   tool = name;
+  marquee = null;
   if (leavingArea) zoomTo(cleared[cleared.length - 1]);
   for (const button of document.querySelectorAll("[data-tool]")) {
     button.setAttribute("aria-pressed", String(button.dataset.tool === name));
@@ -206,7 +210,7 @@ function setTool(name) {
   if (code) status({
     pencil: "Pencil: click a square to colour it.",
     eraser: "Eraser: turns a square back to white.",
-    picker: "Colour picker: click a square to pick up its colour.",
+    fill: "Fill: drag a box. Every black square inside takes the chosen colour.",
     area: "Click an area number.",
     hand: "Hand: drag to move around the zoomed code. Arrow keys work too."
   }[name]);
@@ -445,7 +449,20 @@ function draw() {
     ctx.strokeRect((r.x + 4) * cell - 1, (r.y + 4) * cell - 1, r.w * cell + 2, r.h * cell + 2);
     ctx.setLineDash([]);
   }
-  if (hover >= 0 && tool !== "area") {
+  if (marquee) {
+    const x = Math.min(marquee.x0, marquee.x1), y = Math.min(marquee.y0, marquee.y1);
+    const w = Math.abs(marquee.x1 - marquee.x0) + 1, h = Math.abs(marquee.y1 - marquee.y0) + 1;
+    ctx.fillStyle = "rgba(0, 0, 128, .12)";
+    ctx.fillRect((x + 4) * cell, (y + 4) * cell, w * cell, h * cell);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#FFFFFF";
+    ctx.setLineDash([]);
+    ctx.strokeRect((x + 4) * cell, (y + 4) * cell, w * cell, h * cell);
+    ctx.strokeStyle = "#000080";
+    ctx.setLineDash([6, 4]);
+    ctx.strokeRect((x + 4) * cell, (y + 4) * cell, w * cell, h * cell);
+    ctx.setLineDash([]);
+  } else if (hover >= 0 && tool !== "area") {
     const x = hover % size, y = Math.floor(hover / size);
     ctx.lineWidth = 2;
     ctx.strokeStyle = reserved(hover) ? "#FF0000" : "#0000FF";
@@ -517,9 +534,12 @@ function applyColor(i, rgb) {
 }
 async function paintCells(list, rgb) {
   const unique = [...new Set(list)];
-  const free = unique.filter((i) => !reserved(i));
+  // The big squares, lines and border must stay dark, but they may take any dark colour.
+  const free = unique.filter((i) => !reserved(i) || (cells[i] === 1 && rgb !== WHITE));
   if (!free.length) {
-    note("Can't change this part: the big squares, lines and border are needed for scanning.");
+    note(rgb === WHITE
+      ? "Can't erase this part: the big squares, lines and border are needed for scanning."
+      : "Can't change this part: it has to stay dark for scanning.");
     return;
   }
   if (rgb !== WHITE && !K.isDarkEnough(rgb)) {
@@ -630,6 +650,27 @@ function moduleAt(event) {
   const x = Math.floor((event.clientX - box.left) / cell) - 4;
   const y = Math.floor((event.clientY - box.top) / cell) - 4;
   return x < 0 || y < 0 || x >= size || y >= size ? -1 : y * size + x;
+}
+function moduleXY(event) {   // like moduleAt, but clamped to the code so a drag may leave it
+  const box = canvas.getBoundingClientRect();
+  const clamp = (v) => Math.max(0, Math.min(size - 1, v));
+  return { x: clamp(Math.floor((event.clientX - box.left) / cell) - 4), y: clamp(Math.floor((event.clientY - box.top) / cell) - 4) };
+}
+async function applyFill() {
+  const m = marquee;
+  marquee = null;
+  redraw();
+  if (!m || !code) return;
+  if (color === BLACK) { note("Pick a colour other than black first."); return; }
+  const list = [];
+  for (let y = Math.min(m.y0, m.y1); y <= Math.max(m.y0, m.y1); y++)
+    for (let x = Math.min(m.x0, m.x1); x <= Math.max(m.x0, m.x1); x++)
+      if (colorOf(y * size + x) === BLACK) list.push(y * size + x);
+  if (!list.length) { note("There are no black squares in that box."); return; }
+  while (busy) await new Promise((r) => setTimeout(r, 25));
+  const before = snap();
+  await paintCells(list, color);
+  remember(before);
 }
 function regionsAt(index) {
   const x = index % size, y = Math.floor(index / size);
@@ -744,11 +785,11 @@ canvas.addEventListener("pointerdown", (event) => {
     else note("Click an area number.");
     return;
   }
-  if (tool === "picker") {
-    if (setColor(colorOf(index))) {
-      setTool("pencil");
-      status("Picked " + hex(colorOf(index)) + ". Back to the pencil.");
-    }
+  if (tool === "fill") {
+    canvas.setPointerCapture?.(event.pointerId);
+    const p = moduleXY(event);
+    marquee = { x0: p.x, y0: p.y, x1: p.x, y1: p.y, kb: false };
+    redraw();
     return;
   }
   canvas.setPointerCapture?.(event.pointerId);
@@ -774,6 +815,7 @@ canvas.addEventListener("pointermove", (event) => {
     view.scrollTop = pan.t - (event.clientY - pan.y);
     return;
   }
+  if (marquee && !marquee.kb) { const p = moduleXY(event); marquee.x1 = p.x; marquee.y1 = p.y; redraw(); }
   const index = moduleAt(event);
   const tg = tool === "area" ? tagAt(event) : -1;
   if (tg !== hoverTag) { hoverTag = tg; canvas.style.cursor = tool === "area" ? (tg >= 0 ? "pointer" : "default") : canvas.style.cursor; redraw(); }
@@ -795,6 +837,7 @@ async function finishStroke() {
 for (const name of ["pointerup", "pointercancel"]) canvas.addEventListener(name, (event) => {
   touches.delete(event.pointerId);
   if (pan) { pan = null; canvas.style.cursor = "grab"; return; }
+  if (marquee && !marquee.kb) { event.type === "pointerup" ? applyFill() : (marquee = null, redraw()); return; }
   finishStroke();
 });
 view.addEventListener("wheel", (event) => {
@@ -999,12 +1042,15 @@ function moveCursor(dx, dy) {
   $("coords").textContent = "X: " + (x + 1) + "  Y: " + (y + 1);
   ensureVisible();
   redraw();
+  if (marquee && marquee.kb) { marquee.x1 = x; marquee.y1 = y; }
   if (kb.draw) strokeTo(hover);
 }
 function enterDown() {
   if (hover < 0) hover = (size >> 1) * size + (size >> 1);
-  if (tool === "picker") {
-    if (setColor(colorOf(hover))) { setTool("pencil"); status("Picked " + hex(colorOf(hover)) + ". Back to the pencil."); }
+  if (tool === "fill") {
+    const x = hover % size, y = Math.floor(hover / size);
+    if (!marquee) { marquee = { x0: x, y0: y, x1: x, y1: y, kb: true }; status("Corner set. Move with the arrow keys, Enter to fill, Esc to cancel."); redraw(); }
+    else applyFill();
   } else if (tool === "area") {
     note("Press 1, 2 or 3 to clear that area.");
   } else if (tool !== "hand" && !kb.draw) {
@@ -1021,8 +1067,9 @@ function cycleColour(step) {
   setColor(next.hex);
   status("Colour " + next.name + ".");
 }
-const KEY_TOOLS = { p: "pencil", b: "pencil", e: "eraser", i: "picker", a: "area", h: "hand" };
+const KEY_TOOLS = { p: "pencil", b: "pencil", e: "eraser", f: "fill", a: "area", h: "hand" };
 document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && marquee) { marquee = null; redraw(); status("Fill cancelled."); return; }
   if (event.key === "Escape") {
     const name = openMenuName();
     closeMenus();

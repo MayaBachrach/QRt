@@ -258,7 +258,7 @@
     <div class="toolbox" role="toolbar" aria-label="Tools">
       <button type="button" class="b95 tool" data-tool="pencil" data-icon="pencil" aria-pressed="true" title="Pencil (P)" aria-label="Pencil"></button>
       <button type="button" class="b95 tool" data-tool="eraser" data-icon="eraser" aria-pressed="false" title="Eraser (E)" aria-label="Eraser"></button>
-      <button type="button" class="b95 tool" data-tool="picker" data-icon="picker" aria-pressed="false" title="Colour picker (I)" aria-label="Colour picker"></button>
+      <button type="button" class="b95 tool" data-tool="fill" data-icon="fill" aria-pressed="false" title="Fill an area with colour (F)" aria-label="Fill an area with colour"></button>
       <button type="button" class="b95 tool" data-tool="area" data-icon="area" aria-pressed="false" title="Erase large areas (A)" aria-label="Erase large areas"></button>
       <span class="tool-sep" aria-hidden="true"></span>
       <button type="button" class="b95 tool" data-action="undo" data-icon="undo" title="Undo (Ctrl+Z)" aria-label="Undo" disabled></button>
@@ -317,8 +317,8 @@
   <div class="win dialog" role="dialog" aria-modal="true" aria-labelledby="help-title">
     <div class="titlebar"><span class="t" id="help-title">How to use</span></div>
     <div class="content"><span class="icon" aria-hidden="true">💡</span>
-      <div><p>1. Enter a link and press Create.<br>2. The code is dimmed and a few areas stay bright. Click an area's number (or press 1, 2, 3) to clear it. Then pick more areas or draw.<br>3. Draw with the pencil, eraser and colour picker. Only dark colours are offered, because light ones do not scan.<br>4. A change that would break scanning is refused with a note.<br>5. The preview shows the finished code. Save from the File menu.</p>
-      <p><b>Keyboard</b><br>P or B pencil, E eraser, I colour picker, A areas, H hand<br>Arrow keys move the cursor (Shift: 5 squares), Enter draws or picks<br>Hold Space and drag or use the arrows to move the view<br>[ and ] change colour, + - 0 or Ctrl+PgUp/PgDn zoom<br>Ctrl+Z undo, Ctrl+Y redo, Ctrl+S save PNG, Ctrl+Shift+S or F12 save SVG<br>N new, L or Ctrl+L link field, Alt+F/E/V/H or F10 menus, F1 help</p></div>
+      <div><p>1. Enter a link and press Create.<br>2. The code is dimmed and a few areas stay bright. Click an area's number (or press 1, 2, 3) to clear it. Then pick more areas or draw.<br>3. Draw with the pencil and eraser, or use the bucket: drag a box and every black square inside takes the chosen colour. Only dark colours are offered, because light ones do not scan.<br>4. A change that would break scanning is refused with a note.<br>5. The preview shows the finished code. Save from the File menu.</p>
+      <p><b>Keyboard</b><br>P or B pencil, E eraser, F fill an area, A areas, H hand<br>Arrow keys move the cursor (Shift: 5 squares), Enter draws (with the bucket: sets a corner, then fills)<br>Hold Space and drag or use the arrows to move the view<br>[ and ] change colour, + - 0 or Ctrl+PgUp/PgDn zoom<br>Ctrl+Z undo, Ctrl+Y redo, Ctrl+S save PNG, Ctrl+Shift+S or F12 save SVG<br>N new, L or Ctrl+L link field, Alt+F/E/V/H or F10 menus, F1 help</p></div>
     </div>
     <div class="buttons"><button type="button" class="b95" data-answer="ok">OK</button></div>
   </div>
