@@ -26,6 +26,8 @@ let busy = false;
 let searching = false;
 let dirty = false;
 let hover = -1;
+let stampDown = false;
+let stampGroup = 0, stampIndex = 0;   // which stamp is selected (QRtStamps.groups)
 let marquee = null;   // fill tool: {x0, y0, x1, y1, kb} in module coordinates
 let hoverTag = -1;
 const kb = { draw: false, hand: false };   // Enter held = drawing, Space held = hand
@@ -119,6 +121,23 @@ const ICONS = {
 
 };
 const grid = (n, on) => Array.from({ length: n }, (_, y) => Array.from({ length: n }, (_, x) => (on(x, y) ? "K" : ".")).join(""));
+ICONS.stamp = [
+  "................",
+  ".......KK.......",
+  "......KWWK......",
+  "......KWWK......",
+  "......KWWK......",
+  ".....KKWWKK.....",
+  "..KKKKKKKKKKKK..",
+  "..KBBBBBBBBBBK..",
+  "..KBBBBBBBBBBK..",
+  "..KKKKKKKKKKKK..",
+  "....KKKKKKKK....",
+  "....KBBBBBBK....",
+  "....KKKKKKKK....",
+  ".KKKKKKKKKKKKKK.",
+  "................"
+];
 ICONS.save = [
   "KKKKKKKKKKKKKK",
   "KBBGGGGGGGBBBK",
@@ -184,6 +203,96 @@ for (const colour of K.PALETTE.filter((c) => K.isDarkEnough(c.hex))) {
   swatch.addEventListener("click", () => setColor(colour.hex));
   $("swatches").append(swatch);
 }
+/* ---------- stamps ---------- */
+const G = window.QRtStamps.groups;
+const currentStamp = () => G[stampGroup].stamps[stampIndex];
+function stampSvg(rows) {
+  const w = rows[0].length, h = rows.length;
+  let rects = "";
+  rows.forEach((row, y) => [...row].forEach((c, x) => { if (c === "#") rects += '<rect x="' + x + '" y="' + y + '" width="1" height="1"/>'; }));
+  return '<svg viewBox="-1 -1 ' + (w + 2) + " " + (h + 2) + '" shape-rendering="crispEdges" aria-hidden="true">' + rects + "</svg>";
+}
+function selectStamp(group, index) {
+  stampGroup = group; stampIndex = index;
+  buildStamps();
+  redraw();
+  status("Stamp " + currentStamp().name + ". Click the code to place it.");
+}
+function buildStamps() {
+  const box = $("stamps");
+  box.replaceChildren();
+  G.forEach((group, g) => {
+    const tab = document.createElement("button");
+    tab.type = "button";
+    tab.className = "swatch stamp tab";
+    tab.innerHTML = stampSvg(group.stamps[0].rows);
+    tab.title = group.label;
+    tab.setAttribute("aria-label", group.label);
+    tab.setAttribute("aria-pressed", String(g === stampGroup));
+    tab.addEventListener("click", () => selectStamp(g, 0));
+    box.append(tab);
+  });
+  G[stampGroup].stamps.forEach((s, i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "swatch stamp";
+    b.innerHTML = stampSvg(s.rows);
+    b.title = s.name;
+    b.setAttribute("aria-label", "Stamp " + s.name);
+    b.setAttribute("aria-pressed", String(i === stampIndex));
+    b.addEventListener("click", () => selectStamp(stampGroup, i));
+    box.append(b);
+  });
+}
+function cycleStamp(step) {
+  const all = G.flatMap((group, g) => group.stamps.map((_, i) => [g, i]));
+  const at = all.findIndex(([g, i]) => g === stampGroup && i === stampIndex);
+  const [g, i] = all[(at + step + all.length) % all.length];
+  selectStamp(g, i);
+}
+function stampOrigin(cx, cy, s) {
+  const w = s.rows[0].length, h = s.rows.length;
+  return {
+    x: Math.max(0, Math.min(size - w, cx - (w >> 1))),
+    y: Math.max(0, Math.min(size - h, cy - (h >> 1)))
+  };
+}
+async function placeStamp(cx, cy) {
+  if (!code) return;
+  const s = currentStamp();
+  const w = s.rows[0].length, h = s.rows.length;
+  const o = stampOrigin(cx, cy, s);
+  const on = [], inner = [], halo = [];
+  for (let y = -1; y <= h; y++) for (let x = -1; x <= w; x++) {
+    const gx = o.x + x, gy = o.y + y;
+    if (gx < 0 || gy < 0 || gx >= size || gy >= size) continue;
+    const i = gy * size + gx;
+    const inside = x >= 0 && y >= 0 && x < w && y < h;
+    if (inside && s.rows[y][x] === "#") { if (!reserved(i) || cells[i] === 1) on.push(i); }
+    else if (!reserved(i)) (inside ? inner : halo).push(i);
+  }
+  while (busy) await new Promise((r) => setTimeout(r, 25));
+  const before = snap();
+  const apply = (darkList, lightList) => () => {
+    darkList.forEach((i) => applyColor(i, color));
+    lightList.forEach((i) => applyColor(i, WHITE));
+  };
+  let how = "";
+  if (await edit(apply(on, inner.concat(halo)))) how = "all";
+  else if (await edit(apply(on, inner))) how = "all";
+  else {
+    let kept = 0;
+    for (const i of on) if (await edit(apply([i], []))) kept++;
+    for (const i of inner) if (await edit(apply([], [i]))) kept++;
+    how = kept ? "part" : "none";
+  }
+  if (how === "none") { note("Can't stamp here: the code would no longer scan. Try another spot or a cleared area."); return; }
+  remember(before);
+  editCount++;
+  setDirty(true);
+  if (how === "all") status("Stamped " + s.name + ". The code still scans.");
+  else note("Part of " + s.name + " was refused so the code still scans. Try a cleared area.");
+}
 function setColor(rgb) {
   if (!K.isDarkEnough(rgb)) {
     note("That colour is too light to scan. Only dark colours are allowed; use the eraser to go back to white.");
@@ -197,11 +306,15 @@ function setColor(rgb) {
   return true;
 }
 setColor(BLACK);
-const toolCursor = (name) => (name === "fill" ? "crosshair" : name === "area" ? "default" : name === "hand" ? "grab" : "crosshair");
+buildStamps();
+const toolCursor = (name) => (name === "stamp" ? "crosshair" : name === "fill" ? "crosshair" : name === "area" ? "default" : name === "hand" ? "grab" : "crosshair");
 function setTool(name) {
   const leavingArea = tool === "area" && name !== "area" && code && cleared.length && cell === fitCell;
   tool = name;
   marquee = null;
+  stampDown = false;
+  $("swatches").hidden = name === "stamp";
+  $("stamps").hidden = name !== "stamp";
   if (leavingArea) zoomTo(cleared[cleared.length - 1]);
   for (const button of document.querySelectorAll("[data-tool]")) {
     button.setAttribute("aria-pressed", String(button.dataset.tool === name));
@@ -210,6 +323,7 @@ function setTool(name) {
   if (code) status({
     pencil: "Pencil: click a square to colour it.",
     eraser: "Eraser: turns a square back to white.",
+    stamp: "Stamp: pick a stamp below, then click the code. Works best inside cleared areas.",
     fill: "Fill: drag a box. Every black square inside takes the chosen colour.",
     area: "Click an area number.",
     hand: "Hand: drag to move around the zoomed code. Arrow keys work too."
@@ -461,6 +575,20 @@ function draw() {
     ctx.strokeStyle = "#000080";
     ctx.setLineDash([6, 4]);
     ctx.strokeRect((x + 4) * cell, (y + 4) * cell, w * cell, h * cell);
+    ctx.setLineDash([]);
+  } else if (tool === "stamp" && hover >= 0) {
+    const s = currentStamp(), o = stampOrigin(hover % size, Math.floor(hover / size), s);
+    const w = s.rows[0].length, h = s.rows.length;
+    ctx.fillStyle = "rgba(255, 255, 255, .55)";
+    ctx.fillRect((o.x + 4) * cell, (o.y + 4) * cell, w * cell, h * cell);
+    ctx.fillStyle = hex(color);
+    s.rows.forEach((row, y) => [...row].forEach((c, x) => {
+      if (c === "#") ctx.fillRect((o.x + x + 4) * cell, (o.y + y + 4) * cell, cell, cell);
+    }));
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#0000FF";
+    ctx.setLineDash([6, 4]);
+    ctx.strokeRect((o.x + 4) * cell, (o.y + 4) * cell, w * cell, h * cell);
     ctx.setLineDash([]);
   } else if (hover >= 0 && tool !== "area") {
     const x = hover % size, y = Math.floor(hover / size);
@@ -760,6 +888,7 @@ canvas.addEventListener("pointerdown", (event) => {
     touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (touches.size >= 2) {
       event.preventDefault();
+      stampDown = false;
       if (stroke.active && stroke.before) {   // the first finger was only the start of a pan
         stroke.active = false; stroke.pending.length = 0;
         cells = Uint8Array.from(stroke.before.cells); inks = Int32Array.from(stroke.before.inks);
@@ -783,6 +912,13 @@ canvas.addEventListener("pointerdown", (event) => {
     const t = tagAt(event);
     if (t >= 0) chooseRegion(t);
     else note("Click an area number.");
+    return;
+  }
+  if (tool === "stamp") {
+    canvas.setPointerCapture?.(event.pointerId);
+    stampDown = true;
+    hover = index;
+    redraw();
     return;
   }
   if (tool === "fill") {
@@ -837,6 +973,13 @@ async function finishStroke() {
 for (const name of ["pointerup", "pointercancel"]) canvas.addEventListener(name, (event) => {
   touches.delete(event.pointerId);
   if (pan) { pan = null; canvas.style.cursor = "grab"; return; }
+  if (stampDown) {
+    stampDown = false;
+    const at = hover;
+    if (event.pointerType === "touch") { hover = -1; redraw(); }
+    if (event.type === "pointerup" && at >= 0) placeStamp(at % size, Math.floor(at / size));
+    return;
+  }
   if (marquee && !marquee.kb) { event.type === "pointerup" ? applyFill() : (marquee = null, redraw()); return; }
   finishStroke();
 });
@@ -1047,7 +1190,9 @@ function moveCursor(dx, dy) {
 }
 function enterDown() {
   if (hover < 0) hover = (size >> 1) * size + (size >> 1);
-  if (tool === "fill") {
+  if (tool === "stamp") {
+    placeStamp(hover % size, Math.floor(hover / size));
+  } else if (tool === "fill") {
     const x = hover % size, y = Math.floor(hover / size);
     if (!marquee) { marquee = { x0: x, y0: y, x1: x, y1: y, kb: true }; status("Corner set. Move with the arrow keys, Enter to fill, Esc to cancel."); redraw(); }
     else applyFill();
@@ -1061,13 +1206,14 @@ function enterDown() {
   }
 }
 function cycleColour(step) {
+  if (tool === "stamp") { cycleStamp(step); return; }
   const list = K.PALETTE.filter((c) => K.isDarkEnough(c.hex));
   const at = Math.max(0, list.findIndex((c) => c.hex === color));
   const next = list[(at + step + list.length) % list.length];
   setColor(next.hex);
   status("Colour " + next.name + ".");
 }
-const KEY_TOOLS = { p: "pencil", b: "pencil", e: "eraser", f: "fill", a: "area", h: "hand" };
+const KEY_TOOLS = { p: "pencil", b: "pencil", e: "eraser", f: "fill", s: "stamp", a: "area", h: "hand" };
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && marquee) { marquee = null; redraw(); status("Fill cancelled."); return; }
   if (event.key === "Escape") {

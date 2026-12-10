@@ -134,6 +134,11 @@
   .current { width: 2.6rem; height: 2.6rem; flex: none; padding: 4px; }
   .current i { display: block; width: 100%; height: 100%; border: 1px solid #000; }
   .swatches { display: grid; grid-template-columns: repeat(14, 1.5rem); gap: 1px; direction: ltr; }
+  .swatches[hidden] { display: none; }
+  .stamps { grid-template-columns: repeat(15, 1.5rem); }
+  .swatch.stamp { background: #C0C0C0; padding: 1px; }
+  .swatch.stamp svg { display: block; width: 100%; height: 100%; fill: #000; }
+  .swatch.stamp.tab { background: #DFDFDF; }
   .swatch { width: 1.5rem; height: 1.5rem; border: 2px solid; border-color: var(--lo) var(--hi) var(--hi) var(--lo); padding: 0; cursor: pointer; }
   .swatch[aria-pressed="true"] { outline: 2px solid #000; outline-offset: -4px; }
 
@@ -258,6 +263,7 @@
     <div class="toolbox" role="toolbar" aria-label="Tools">
       <button type="button" class="b95 tool" data-tool="pencil" data-icon="pencil" aria-pressed="true" title="Pencil (P)" aria-label="Pencil"></button>
       <button type="button" class="b95 tool" data-tool="eraser" data-icon="eraser" aria-pressed="false" title="Eraser (E)" aria-label="Eraser"></button>
+      <button type="button" class="b95 tool" data-tool="stamp" data-icon="stamp" aria-pressed="false" title="Stamps: star, heart, smiley, flower and letters (S)" aria-label="Stamps"></button>
       <button type="button" class="b95 tool" data-tool="fill" data-icon="fill" aria-pressed="false" title="Fill an area with colour (F)" aria-label="Fill an area with colour"></button>
       <button type="button" class="b95 tool" data-tool="area" data-icon="area" aria-pressed="false" title="Erase large areas (A)" aria-label="Erase large areas"></button>
       <span class="tool-sep" aria-hidden="true"></span>
@@ -292,6 +298,7 @@
   <div class="palette-row">
     <div class="b95 current sunk" aria-hidden="true" style="pointer-events:none"><i id="current"></i></div>
     <div class="swatches" id="swatches" role="group" aria-label="Colour palette"></div>
+    <div class="swatches stamps" id="stamps" role="group" aria-label="Stamps" hidden></div>
   </div>
 
   <div class="statusbar">
@@ -317,14 +324,15 @@
   <div class="win dialog" role="dialog" aria-modal="true" aria-labelledby="help-title">
     <div class="titlebar"><span class="t" id="help-title">How to use</span></div>
     <div class="content"><span class="icon" aria-hidden="true">💡</span>
-      <div><p>1. Enter a link and press Create.<br>2. The code is dimmed and a few areas stay bright. Click an area's number (or press 1, 2, 3) to clear it. Then pick more areas or draw.<br>3. Draw with the pencil and eraser, or use the bucket: drag a box and every black square inside takes the chosen colour. Only dark colours are offered, because light ones do not scan.<br>4. A change that would break scanning is refused with a note.<br>5. The preview shows the finished code. Save from the File menu.</p>
-      <p><b>Keyboard</b><br>P or B pencil, E eraser, F fill an area, A areas, H hand<br>Arrow keys move the cursor (Shift: 5 squares), Enter draws (with the bucket: sets a corner, then fills)<br>Hold Space and drag or use the arrows to move the view<br>[ and ] change colour, + - 0 or Ctrl+PgUp/PgDn zoom<br>Ctrl+Z undo, Ctrl+Y redo, Ctrl+S save PNG, Ctrl+Shift+S or F12 save SVG<br>N new, L or Ctrl+L link field, Alt+F/E/V/H or F10 menus, F1 help</p></div>
+      <div><p>1. Enter a link and press Create.<br>2. The code is dimmed and a few areas stay bright. Click an area's number (or press 1, 2, 3) to clear it. Then pick more areas or draw.<br>3. Draw with the pencil and eraser, put stamps on the code (star, heart, smiley, flower, Hebrew and English letters; they scan best inside cleared areas), or use the bucket: drag a box and every black square inside takes the chosen colour. Only dark colours are offered, because light ones do not scan.<br>4. A change that would break scanning is refused with a note.<br>5. The preview shows the finished code. Save from the File menu.</p>
+      <p><b>Keyboard</b><br>P or B pencil, E eraser, S stamps ([ and ] pick the stamp), F fill an area, A areas, H hand<br>Arrow keys move the cursor (Shift: 5 squares), Enter draws (with the bucket: sets a corner, then fills)<br>Hold Space and drag or use the arrows to move the view<br>[ and ] change colour, + - 0 or Ctrl+PgUp/PgDn zoom<br>Ctrl+Z undo, Ctrl+Y redo, Ctrl+S save PNG, Ctrl+Shift+S or F12 save SVG<br>N new, L or Ctrl+L link field, Alt+F/E/V/H or F10 menus, F1 help</p></div>
     </div>
     <div class="buttons"><button type="button" class="b95" data-answer="ok">OK</button></div>
   </div>
 </div>
 
 <script src="qart-kit.js?v=20261210-3"></script>
+<script src="stamps.js?v=20261211-1"></script>
 <script src="qr-engine.js?v=20261210-3"></script>
 <script src="regions.js?v=20261210-3"></script>
 <script src="app.js?v=20261210-3"></script>
