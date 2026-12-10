@@ -103,20 +103,23 @@ const ICONS = {
     "................",
     "K.K.K.K.K.K.K.K."
   ],
-  fill: [
+  fill: [   // paint roller
     "................",
-    "......KKKK......",
-    "....KK....KK....",
-    "...K........K...",
-    "...K.KKKKKK.K...",
-    "..KKKKKKKKKKKK..",
-    "..KWWWWWWWWWWK..",
-    "..KWWWWWWWWWWK..",
-    "..KBBBBBBBBBBK..",
-    "..KBBBBBBBBBBK..",
-    "...KBBBBBBBBK...",
-    "...KBBBBBBBBK...",
-    "....KKKKKKKK...."
+    ".KKKKKKKKKKKK...",
+    "KBBBBBBBBBBBBK..",
+    "KBWWBBBBBBBBBKK.",
+    "KBBBBBBBBBBBBK.K",
+    ".KKKKKKKKKKKK..K",
+    "...............K",
+    "........KKKKKKK.",
+    "........K.......",
+    ".......KKK......",
+    ".......KGK......",
+    ".......KGK......",
+    ".......KGK......",
+    ".......KGK......",
+    ".......KGK......",
+    ".......KKK......"
   ]
 
 };
