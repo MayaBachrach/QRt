@@ -1,11 +1,20 @@
 <!doctype html>
-<html lang="he" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#000000">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#008080">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 8 8%27 shape-rendering=%27crispEdges%27%3E%3Crect width=%278%27 height=%278%27 fill=%27%23fff%27/%3E%3Cpath d=%27M0 0h3v3H0zM5 0h3v3H5zM0 5h3v3H0zM4 4h1v1H4zM6 5h2v1H6zM5 7h2v1H5z%27/%3E%3C/svg%3E">
 <link rel="preload" href="qart-osd.ttf" as="font" type="font/ttf" crossorigin>
-<title>qArt — מסוף עריכת QR</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#008080">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="QRt">
+<title>QRt — a QR code you can draw on</title>
 <style>
   @font-face {
     font-family: "qArt OSD";
@@ -14,238 +23,264 @@
     unicode-range: U+05D0-05EA;
   }
   :root {
-    --ink: #FF0088;
-    --screen: #000000;
-    --osd: "Miriam Fixed", "Courier New", monospace;
-    color-scheme: dark;
+    --face: #C0C0C0; --hi: #FFFFFF; --lo: #808080; --dk: #404040; --navy: #000080;
+    --font: Tahoma, "MS Sans Serif", "Segoe UI", Arial, sans-serif;
+    --pixel: "qArt OSD", Tahoma, Arial, sans-serif;
   }
   * { box-sizing: border-box; }
   body {
-    margin: 0; min-height: 100svh; display: grid;
-    grid-template-columns: minmax(0, 1fr); place-items: center;
-    background: var(--screen); color: var(--ink);
-    font: 1.0625rem/1.4 var(--osd);
-    padding: clamp(.55rem, 3vw, 2.5rem);
+    margin: 0; min-height: 100svh; background: #008080; color: #000;
+    font: 15px/1.35 var(--font); padding: clamp(.4rem, 2vw, 1.5rem);
+    padding-left: max(clamp(.4rem, 2vw, 1.5rem), env(safe-area-inset-left)); padding-right: max(clamp(.4rem, 2vw, 1.5rem), env(safe-area-inset-right));
+    padding-bottom: max(clamp(.4rem, 2vw, 1.5rem), env(safe-area-inset-bottom));
+    -webkit-text-size-adjust: 100%; touch-action: manipulation;
   }
-  .terminal { width: min(100%, 54rem); }
-  .navigation {
-    display: flex; flex-wrap: wrap; align-items: baseline; gap: .3em 1em;
-    margin-bottom: .65rem; padding-bottom: .45rem; border-bottom: 2px dashed;
-  }
-  .mode {
-    display: grid; min-width: 9ch; text-align: center; padding-inline: .35em;
-    background: var(--ink); color: var(--screen); font-family: "qArt OSD", var(--osd);
-  }
-  .mode span { grid-area: 1 / 1; visibility: hidden; }
-  .mode span:first-child,
-  .terminal:has(.matrix:focus-within) .mode span:nth-child(2),
-  .terminal:has(.commands:focus-within) .mode span:nth-child(3) { visibility: visible; }
-  .terminal:has(.matrix:focus-within, .commands:focus-within) .mode span:first-child { visibility: hidden; }
-  .local-help { font-size: .9em; }
-  #paste-help { margin-bottom: .2rem; }
-  #grid-help { margin-top: .45rem; text-align: center; }
-  #menu-help { margin-bottom: .45rem; }
-  h1, h2, p, dl, dt, dd { margin: 0; }
-  h1 { font-size: clamp(1.3rem, 4vw, 2rem); padding-inline: .2em; white-space: nowrap; }
-  h2 { font-size: 1.05em; }
-  h1, h2, .action, .status-label { font-family: "qArt OSD", var(--osd); }
-  header {
-    display: flex; align-items: center; gap: .8rem; margin-bottom: .9rem;
-  }
-  header::before, header::after { content: ""; flex: 1; border-top: .15em dashed; }
-  .prompt {
-    display: flex; align-items: baseline; gap: .65em;
-    padding: .25em .5em; margin-bottom: .6rem; border: 1px solid;
-  }
-  .prompt:focus-within { background: var(--ink); color: var(--screen); }
-  .prompt label { white-space: nowrap; }
-  input {
-    background: inherit; color: inherit; caret-color: currentColor;
-    outline: none; border: 0; min-width: 0; flex: 1; padding: .15em 0; font: inherit;
-  }
-  input::selection { background: var(--ink); color: var(--screen); }
-  .prompt:focus-within input::selection { background: var(--screen); color: var(--ink); }
-  .screen { border: 1px solid; padding: clamp(.55rem, 2vw, 1rem); }
-  .work { border-block: 1px dashed; padding-block: .6rem; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr); align-items: start; gap: clamp(1rem, 5vw, 3rem); }
-  .commands { min-width: 0; grid-column: 2; grid-row: 1; }
-  .menu-heading { display: flex; align-items: center; gap: .55em; margin-bottom: .35em; }
-  .menu-heading::after { content: ""; flex: 1; border-top: 1px dashed; }
-  .action, .region-choice {
-    width: 100%; border: 0; padding: 0; background: var(--screen); color: var(--ink);
-    font: inherit; text-align: inherit;
-  }
-  .action {
-    font-family: "qArt OSD", var(--osd); font-size: 1.12em;
-    display: flex; align-items: baseline; justify-content: space-between; gap: .4em;
-    padding-inline: .35em;
-  }
-  .action kbd { padding-inline: .25em; border-inline: 1px solid; }
-  .action-name::before { content: "◀" / ""; margin-inline-end: .4em; visibility: hidden; }
-  .action:focus-visible .action-name::before { visibility: visible; }
-  .action:focus-visible, .region-choice:focus-visible {
-    outline: 1px solid var(--ink); background: var(--ink); color: var(--screen);
-  }
-  .delete-caption { display: inline-grid; vertical-align: baseline; }
-  .delete-caption span { grid-area: 1 / 1; }
-  #erase[aria-disabled="true"] .delete-ready,
-  #erase[aria-disabled="false"] .delete-wait { visibility: hidden; }
-  #erase[aria-disabled="true"] kbd { visibility: hidden; }
-  .region-choice[aria-current="true"] { background: var(--ink); color: var(--screen); }
-  .region-choice[aria-current="true"]:focus-visible { outline-offset: 2px; }
-  kbd, bdi { font: inherit; }
-  .region-readout { border-top: 1px dashed; padding-top: .45em; }
-  .slots {
-    margin: .2em 0 0; padding: 0; list-style: none;
-    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .3em;
-  }
-  .slots li { min-width: 0; min-height: 1.4em; white-space: nowrap; text-align: center; border: 1px solid; }
-  .matrix { grid-column: 1; grid-row: 1; min-width: 0; justify-self: center; width: min(100%, 50svh, 24rem); }
-  .readout {
-    display: flex; align-items: baseline; justify-content: space-between; gap: .35em;
-    font-size: .85em; margin-bottom: .4em; white-space: nowrap;
-  }
-  .matrix:focus-within .readout { background: var(--ink); color: var(--screen); }
-  #qr { aspect-ratio: 1; outline: 1px solid; outline-offset: 3px; }
-  #qr:focus { outline: 2px solid; }
-  #qr svg { display: block; width: 100%; height: 100%; }
-  .status-line {
-    display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .55em;
-    margin-top: .45rem;
-  }
-  .status-label { align-self: start; background: var(--ink); color: var(--screen); padding-inline: .35em; }
-  #status { block-size: 2.85em; overflow: auto; overflow-wrap: anywhere; }
-  h1, .commands, .readout, .status-line { filter: blur(.25px); }
-  /* ---- מסגרת צופה (viewfinder) בסגנון VCR: קווים ופינות בלבד, שני צבעים ---- */
-  .terminal { line-height: 1.5; }
-  .screen { position: relative; outline: 1px solid; outline-offset: 5px; padding: clamp(.75rem, 2.4vw, 1.4rem); }
-  .screen::before, .screen::after, .matrix::before, .matrix::after {
-    content: ""; position: absolute; inline-size: 1.1rem; block-size: 1.1rem; pointer-events: none;
-  }
-  .screen::before { inset-block-start: -5px; inset-inline-start: -5px; border-block-start: 4px solid; border-inline-start: 4px solid; }
-  .screen::after { inset-block-end: -5px; inset-inline-end: -5px; border-block-end: 4px solid; border-inline-end: 4px solid; }
-  .matrix { position: relative; width: min(100%, 56svh, 28rem); padding: .6rem; }
-  .matrix::before { inset-block-start: 0; inset-inline-end: 0; border-block-start: 3px solid; border-inline-end: 3px solid; }
-  .matrix::after { inset-block-end: 0; inset-inline-start: 0; border-block-end: 3px solid; border-inline-start: 3px solid; }
-  #qr { outline-offset: 5px; }
-  .work { padding-block: 1rem; gap: clamp(1.2rem, 5vw, 3.5rem); }
-  .prompt { border-width: 2px; padding: .4em .7em; }
-  .slots li { border-width: 2px; }
-  .action { padding-block: .12em; }
-  h1 { letter-spacing: .06em; }
-  @media (max-width: 45rem) {
-    .work { grid-template-columns: 1fr; gap: .6rem; }
-    .commands { grid-column: 1; grid-row: 2; }
-    .matrix { grid-column: 1; grid-row: 1; width: min(100%, 30svh, 19rem); }
-    .work { padding-block: .4rem; }
-  }
-  /* Readable OSD hierarchy and stable, explicit interaction states. */
-  body { font-size: 1.125rem; line-height: 1.5; }
-  .terminal { width: min(100%, 62rem); }
-  .local-help { font-size: 1em; }
-  .action { min-height: 2.1em; padding-block: .15em; }
-  button { cursor: pointer; }
-  button[aria-disabled="true"] { cursor: not-allowed; }
-  button[aria-disabled="true"] .action-name::before { content: "×"; visibility: visible; }
-  .action:focus .action-name::before { content: "◀"; visibility: visible; }
-  .action:focus, .region-choice:focus { outline: 2px solid var(--ink); outline-offset: 2px; background: var(--ink); color: var(--screen); }
-  #cell-state { height: 3em; margin-top: .5em; text-align: center; }
-  #grid-help { margin-top: 0; }
-  .readout { white-space: normal; flex-wrap: wrap; }
-  .slots li { min-height: 2em; }
-  .region-choice { min-height: 2em; }
-  #status { block-size: 3em; }
-  .matrix { width: min(100%, 44svh, 24rem); }
-  @media (max-width: 45rem) {
-    body { font-size: 1.0625rem; place-items: start center; }
-    .matrix { width: min(100%, 19rem); }
-    .work { gap: 1rem; }
-    .navigation { font-size: .95em; }
-    .status-line { grid-template-columns: 1fr; }
-    .status-label { justify-self: start; }
-    #status { block-size: 4.5em; }
-  }
-  #work-state { min-height: 1.5em; margin-bottom: .3em; }
-  .commands:has([aria-disabled="true"]) #work-state { overflow-wrap: anywhere; }
-  #qr svg { shape-rendering: crispEdges; }
-  .region-choice[aria-disabled="true"] { border-block-end: 1px dashed; }
+  button, input { font: inherit; color: inherit; }
+  p, h2, ul, fieldset { margin: 0; }
+  ul { padding: 0; list-style: none; }
+  bdi { unicode-bidi: isolate; }
 
-  .submit { border: 1px solid currentColor; background: inherit; color: inherit; font: inherit; white-space: nowrap; padding: .1em .3em; }
-  .touch-pad { display: none; gap: .3rem; margin-top: .7rem; }
-  .touch-pad button { min-width: 0; flex: 1; min-height: 44px; border: 1px solid; background: var(--screen); color: var(--ink); font: inherit; }
-  .matrix, .action, .region-choice { scroll-margin-block: 1rem; }
-  #work-state { height: 1.5em; font-size: .9em; }
-  @media (pointer: coarse) { .touch-pad { display: flex; } }
-  @media (max-width: 45rem) {
-    .prompt { flex-wrap: wrap; gap: .35em; }
-    .prompt input { flex-basis: 65%; }
-    .submit { margin-inline-start: auto; }
-    .mode { min-width: 8ch; }
+  /* ---- Windows 9x chrome ---- */
+  .win {
+    background: var(--face); border: 2px solid; border-color: var(--hi) var(--dk) var(--dk) var(--hi);
+    box-shadow: inset -1px -1px var(--lo), inset 1px 1px #DFDFDF, 5px 5px 0 #004D4D;
+    padding: 3px; width: min(100%, 74rem); margin-inline: auto; position: relative;
   }
-  @media (min-width: 45.01rem) and (max-height: 700px) {
-    body { place-items: start center; padding-block: 1rem; }
-    .matrix { width: min(100%, 18rem); }
+  .titlebar {
+    background: linear-gradient(90deg, var(--navy), #1084D0); color: #fff; font-weight: bold;
+    display: flex; justify-content: space-between; align-items: center; padding: 3px 5px; gap: .5rem; font-family: var(--pixel);
+  }
+  .titlebar .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tb-btns { display: flex; gap: 2px; direction: ltr; }
+  .tb-btns span {
+    width: 1.35rem; height: 1.2rem; background: var(--face); color: #000; display: grid; place-items: center;
+    border: 2px solid; border-color: var(--hi) var(--dk) var(--dk) var(--hi); font-size: .8rem; line-height: 1;
+  }
+  .b95 {
+    background: var(--face); border: 2px solid; border-color: var(--hi) var(--dk) var(--dk) var(--hi);
+    box-shadow: inset -1px -1px var(--lo); padding: 2px 12px; min-height: 1.9rem; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
+  }
+  .b95:active, .b95[aria-pressed="true"] {
+    border-color: var(--dk) var(--hi) var(--hi) var(--dk); box-shadow: inset 1px 1px var(--lo);
+    background: #E3E3E3;
+  }
+  .b95:focus-visible, .swatch:focus-visible, .menu-btn:focus-visible { outline: 1px dotted #000; outline-offset: -5px; }
+  .b95[aria-disabled="true"], .b95:disabled { color: var(--lo); text-shadow: 1px 1px #fff; cursor: not-allowed; }
+  .sunk {
+    border: 2px solid; border-color: var(--lo) var(--hi) var(--hi) var(--lo); box-shadow: inset 1px 1px var(--dk);
+    background: #fff;
+  }
+
+  /* ---- menu bar ---- */
+  .menubar { display: flex; gap: 2px; padding: 2px 0; position: relative; }
+  .menu-btn { background: none; border: 0; padding: 2px 10px; cursor: pointer; }
+  .menu-btn:hover, .menu-btn[aria-expanded="true"] { background: var(--navy); color: #fff; }
+  .menu {
+    position: absolute; top: 100%; background: var(--face); min-width: 12rem; z-index: 20;
+    border: 2px solid; border-color: var(--hi) var(--dk) var(--dk) var(--hi); box-shadow: inset -1px -1px var(--lo), 3px 3px 0 #0006;
+    padding: 2px;
+  }
+  .menu[hidden] { display: none; }
+  .menu button { display: block; width: 100%; text-align: start; background: none; border: 0; padding: 4px 22px; cursor: pointer; }
+  .menu button:hover, .menu button:focus-visible { background: var(--navy); color: #fff; outline: none; }
+  .menu hr { margin: 3px 2px; border: 0; border-top: 1px solid var(--lo); border-bottom: 1px solid var(--hi); }
+
+  /* ---- address bar ---- */
+  .addr { display: flex; gap: .5rem; align-items: center; padding: 4px; border-top: 1px solid var(--lo); box-shadow: 0 -1px var(--hi); flex-wrap: wrap; }
+  .addr input { flex: 1 1 14rem; min-width: 0; padding: 3px 6px; min-height: 1.9rem; direction: ltr; }
+  .addr input:focus { outline: 1px dotted #000; outline-offset: -4px; }
+
+  /* ---- body: toolbox | canvas | side ---- */
+  .body { display: grid; grid-template-columns: auto minmax(0, 1fr) 11.5rem; gap: 4px; padding: 4px; align-items: start; }
+  .toolbox { display: grid; grid-template-columns: repeat(2, 2.4rem); gap: 2px; padding: 4px; align-content: start; }
+  .tool { width: 2.4rem; height: 2.4rem; padding: 0; }
+  .tool svg { width: 1.6rem; height: 1.6rem; image-rendering: pixelated; display: block; }
+  .menu button { position: relative; }
+  .menu .k { float: right; margin-left: 2.5rem; color: var(--lo); }
+  .menu .mi { position: absolute; inset-inline-start: 4px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; }
+  .menu .mi svg { width: 16px; height: 16px; display: block; }
+  .menu button:disabled { color: var(--lo); }
+  .tool-sep { grid-column: 1 / -1; height: 1px; background: var(--lo); box-shadow: 0 1px var(--hi); margin: 3px 0; }
+  .tool.txt { font-size: 1.1rem; font-weight: bold; }
+  .stage { position: relative; height: min(72vh, 42rem); height: min(72svh, 42rem); min-height: 20rem; padding: 0; overflow: hidden; }
+  .view { scrollbar-width: none; }
+  .view::-webkit-scrollbar { display: none; }
+  .view { position: relative; width: 100%; height: 100%; overflow: auto; direction: ltr; display: flex; background: #808080; }
+  #canvas { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; margin: auto; display: block; image-rendering: pixelated; touch-action: none; cursor: crosshair; background: #fff; flex: none; }
+  #canvas[hidden] { display: none; }
+  .sheet { margin: auto; width: min(86%, 26rem); aspect-ratio: 1; background: #fff; border: 1px solid #000; flex: none; }
+  .sheet[hidden] { display: none; }
+  .balloon {
+    position: absolute; inset-inline: .6rem; bottom: .6rem; background: #FFFFE1; border: 1px solid #000;
+    padding: 6px 10px; pointer-events: none; z-index: 5; box-shadow: 3px 3px 0 #0005;
+  }
+  .balloon[hidden] { display: none; }
+  .side { display: grid; gap: 6px; align-content: start; }
+  .group { border: 2px groove var(--face); padding: 6px; }
+  .group legend { padding-inline: 4px; }
+  .mini-wrap { display: grid; place-items: center; padding: 6px; background: #fff; }
+  #mini { display: block; image-rendering: pixelated; max-width: 100%; }
+  .hint { font-size: .9em; margin-top: 4px; }
+
+  /* ---- palette ---- */
+  .palette-row { display: flex; gap: 8px; align-items: center; padding: 4px; flex-wrap: wrap; }
+  .current { width: 2.6rem; height: 2.6rem; flex: none; padding: 4px; }
+  .current i { display: block; width: 100%; height: 100%; border: 1px solid #000; }
+  .swatches { display: grid; grid-template-columns: repeat(14, 1.5rem); gap: 1px; direction: ltr; }
+  .swatch { width: 1.5rem; height: 1.5rem; border: 2px solid; border-color: var(--lo) var(--hi) var(--hi) var(--lo); padding: 0; cursor: pointer; }
+  .swatch[aria-pressed="true"] { outline: 2px solid #000; outline-offset: -4px; }
+
+  /* ---- status bar ---- */
+  .statusbar { display: grid; grid-template-columns: minmax(0, 1fr) 8rem 8rem; gap: 2px; padding: 2px; }
+  .statusbar p { padding: 2px 6px; min-height: 1.6rem; border: 1px solid; border-color: var(--lo) var(--hi) var(--hi) var(--lo); overflow-wrap: anywhere; }
+
+  /* ---- dialogs ---- */
+  .backdrop { position: fixed; inset: 0; display: grid; place-items: center; background: #0004; z-index: 50; padding: 1rem; }
+  .backdrop[hidden] { display: none; }
+  .dialog { width: min(100%, 25rem); }
+  .dialog .content { display: flex; gap: 14px; padding: 16px 14px; align-items: flex-start; }
+  .dialog .icon { font-size: 2rem; line-height: 1; flex: none; }
+  .dialog .buttons { display: flex; gap: 8px; justify-content: center; padding: 0 8px 10px; flex-wrap: wrap; }
+  .dialog .buttons .b95 { min-width: 6rem; }
+
+  @media (max-width: 52rem) {
+    .body { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "tools side" "stage stage"; }
+    .toolbox { grid-area: tools; grid-template-columns: repeat(auto-fill, 2.4rem); justify-content: start; }
+    .stage { grid-area: stage; }
+    .side { grid-area: side; width: 8.5rem; }
+    .side .hint, .side legend { display: none; }
+    .side .group { padding: 3px; }
+    .mini-wrap { padding: 2px; }
+    #mini { width: 88px !important; height: 88px !important; }
+    .tool-sep { display: none; }
+    .stage { height: 62vh; height: 62svh; min-height: 18rem; }
+    .addr input { font-size: 16px; }
+    .swatches { grid-template-columns: repeat(auto-fill, minmax(24px, 1fr)); }
+    .swatches { width: 100%; }
+    .swatch { width: auto; aspect-ratio: 1; height: auto; }
+    .statusbar { grid-template-columns: 1fr; }
+  }
+  /* Touch devices: 44px targets (Apple HIG / Material). Layout wraps to fit the space. */
+  @media (pointer: coarse) {
+    .toolbox { grid-template-columns: repeat(auto-fill, 2.75rem); }
+    .tool { width: 2.75rem; height: 2.75rem; }
+    .swatches { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 2px; }
+    .swatch { min-height: 44px; }
   }
 </style>
 </head>
 <body>
-<main class="terminal">
-  <header><h1>תפריט <bdi>qArt</bdi></h1></header>
-  <section class="navigation" aria-label="סדר המעבר במקלדת">
-    <p class="mode"><span>קישור</span><span>עריכת QR</span><span>תפריט</span></p>
-    <p><bdi><kbd>Tab</kbd></bdi>: קישור ← QR ← תפריט · <bdi><kbd>Shift+Tab</kbd></bdi> אחורה</p>
-  </section>
-  <div class="screen">
-  <p class="local-help" id="paste-help">מדביקים קישור ואז <bdi><kbd>Enter</kbd></bdi> לעריכה</p>
-  <form id="prompt" class="prompt" dir="ltr">
-    <label for="data" dir="rtl">קישור</label>
-    <span aria-hidden="true">&gt;</span>
-    <input id="data" dir="ltr" type="text" value="https://example.com" spellcheck="false"
-           autocomplete="off" aria-keyshortcuts="Control+V Meta+V" aria-describedby="paste-help" autofocus>
-    <button type="submit" class="submit" tabindex="-1">יצירה ↵</button>
-  </form>
-  <div class="work">
-    <section class="matrix">
-      <div class="readout"><span>מטריצת עריכה</span><bdi id="position">X: 00 / Y: 00</bdi></div>
-      <div id="qr" tabindex="0" role="group" aria-roledescription="עורך QR" aria-label="מטריצת קוד QR" aria-describedby="grid-help"></div>
-      <div class="touch-pad" aria-label="ניווט במגע">
-        <button type="button" data-move="ArrowRight" tabindex="-1" aria-label="ימינה">→</button>
-        <button type="button" data-move="ArrowUp" tabindex="-1" aria-label="למעלה">↑</button>
-        <button type="button" data-move="toggle" tabindex="-1">שינוי</button>
-        <button type="button" data-move="ArrowDown" tabindex="-1" aria-label="למטה">↓</button>
-        <button type="button" data-move="ArrowLeft" tabindex="-1" aria-label="שמאלה">←</button>
-      </div>
-      <p id="cell-state" class="local-help"></p>
-      <p class="local-help" id="grid-help">חצים לתנועה · <bdi><kbd>Tab</kbd></bdi> לתפריט · <bdi><kbd>Esc</kbd></bdi> לקישור</p>
-    </section>
-    <section class="commands" id="commands" aria-label="פקודות מקלדת" aria-describedby="menu-help">
-      <h2 class="menu-heading">פקודות מקלדת</h2><p id="work-state" class="local-help">מוכן</p>
-      <p class="local-help" id="menu-help"><bdi><kbd>↑ ↓ ← →</kbd></bdi> לבחירה · <bdi><kbd>Enter</kbd></bdi> להפעלה · <bdi><kbd>Esc</kbd></bdi> ל־QR</p>
-      <button type="button" class="action" data-command="KeyF" tabindex="0"><span class="action-name">חיפוש אזורים</span><kbd>F</kbd></button>
-      <div class="region-readout">
-        <h2>אזורים מאומתים <bdi>1–3</bdi></h2>
-        <ol class="slots" id="regionResults">
-          <li><button type="button" class="region-choice" data-command="Digit1" tabindex="-1"></button></li>
-          <li><button type="button" class="region-choice" data-command="Digit2" tabindex="-1"></button></li>
-          <li><button type="button" class="region-choice" data-command="Digit3" tabindex="-1"></button></li>
-        </ol>
-      </div>
-      <button id="erase" type="button" class="action" data-command="Delete" aria-disabled="true" tabindex="-1">
-        <span class="action-name"><span class="delete-caption"><span class="delete-ready">מחיקת האזור</span><span class="delete-wait">בחרו אזור למחיקה</span></span></span><kbd>DEL</kbd>
-      </button>
-      <button type="button" class="action" data-command="KeyR" tabindex="-1"><span class="action-name">איפוס שינויים</span><kbd>R</kbd></button>
-      <button type="button" class="action" data-command="KeyP" tabindex="-1"><span class="action-name">הורדת <bdi>PNG</bdi></span><kbd>P</kbd></button>
-      <button type="button" class="action" data-command="KeyS" tabindex="-1"><span class="action-name">הורדת <bdi>SVG</bdi></span><kbd>S</kbd></button>
-    </section>
+<main class="win" id="app">
+  <div class="titlebar">
+    <span class="t" id="title-text">Untitled - QRt</span>
+    <span class="tb-btns" aria-hidden="true"><span>_</span><span>□</span><span>×</span></span>
   </div>
-  <div class="status-line"><span class="status-label" aria-hidden="true">מצב</span><p id="status" role="status">המסוף מוכן</p></div>
+
+  <nav class="menubar" aria-label="Menus">
+    <button type="button" class="menu-btn" data-menu="file" aria-expanded="false" aria-haspopup="true">File</button>
+    <button type="button" class="menu-btn" data-menu="edit" aria-expanded="false" aria-haspopup="true">Edit</button>
+    <button type="button" class="menu-btn" data-menu="view" aria-expanded="false" aria-haspopup="true">View</button>
+    <button type="button" class="menu-btn" data-menu="help" aria-expanded="false" aria-haspopup="true">Help</button>
+    <ul class="menu" id="menu-file" hidden>
+      <li><button type="button" data-action="new">New</button></li>
+      <li><hr></li>
+      <li><button type="button" data-action="save-png" data-icon="save">Save as <bdi>PNG</bdi></button></li>
+      <li><button type="button" data-action="save-svg" data-icon="save">Save as <bdi>SVG</bdi></button></li>
+    </ul>
+    <ul class="menu" id="menu-edit" hidden>
+      <li><button type="button" data-action="undo" data-icon="undo">Undo</button></li>
+      <li><button type="button" data-action="redo" data-icon="redo">Redo</button></li>
+    </ul>
+    <ul class="menu" id="menu-view" hidden>
+      <li><button type="button" data-action="zoom-in" data-icon="plus">Zoom in</button></li>
+      <li><button type="button" data-action="zoom-out" data-icon="minus">Zoom out</button></li>
+      <li><button type="button" data-action="zoom-all" data-icon="fit">Whole code</button></li>
+    </ul>
+    <ul class="menu" id="menu-help" hidden>
+      <li><button type="button" data-action="help">How to use</button></li>
+    </ul>
+  </nav>
+
+  <form class="addr" id="prompt">
+    <label for="data">Link:</label>
+    <input id="data" class="sunk" type="text" spellcheck="false" autocomplete="off" placeholder="https://..." aria-keyshortcuts="Control+V Meta+V" autofocus>
+    <button type="submit" class="b95">Create</button>
+  </form>
+
+  <div class="body">
+    <div class="toolbox" role="toolbar" aria-label="Tools">
+      <button type="button" class="b95 tool" data-tool="pencil" data-icon="pencil" aria-pressed="true" title="Pencil (P)" aria-label="Pencil"></button>
+      <button type="button" class="b95 tool" data-tool="eraser" data-icon="eraser" aria-pressed="false" title="Eraser (E)" aria-label="Eraser"></button>
+      <button type="button" class="b95 tool" data-tool="picker" data-icon="picker" aria-pressed="false" title="Colour picker (I)" aria-label="Colour picker"></button>
+      <button type="button" class="b95 tool" data-tool="area" data-icon="area" aria-pressed="false" title="Erase large areas (A)" aria-label="Erase large areas"></button>
+      <span class="tool-sep" aria-hidden="true"></span>
+      <button type="button" class="b95 tool" data-action="undo" data-icon="undo" title="Undo (Ctrl+Z)" aria-label="Undo" disabled></button>
+      <button type="button" class="b95 tool" data-action="redo" data-icon="redo" title="Redo (Ctrl+Y)" aria-label="Redo" disabled></button>
+      <span class="tool-sep" aria-hidden="true"></span>
+      <button type="button" class="b95 tool" data-action="zoom-in" data-icon="plus" title="Zoom in (+)" aria-label="Zoom in"></button>
+      <button type="button" class="b95 tool" data-action="zoom-out" data-icon="minus" title="Zoom out (-)" aria-label="Zoom out"></button>
+      <span class="tool-sep" aria-hidden="true"></span>
+      <button type="button" class="b95 tool" data-tool="hand" data-icon="hand" aria-pressed="false" title="Hand: move around (H)" aria-label="Move around"></button>
+      <button type="button" class="b95 tool" data-action="zoom-all" data-icon="fit" title="Whole code (0)" aria-label="Whole code"></button>
+      <button type="button" class="b95 tool" data-action="save-png" data-icon="save" title="Save as PNG (Ctrl+S)" aria-label="Save as PNG"></button>
+    </div>
+
+    <div class="stage sunk">
+      <div class="view" id="view">
+        <canvas id="canvas" hidden role="img" aria-label="The code. Click and drag to draw"></canvas>
+        <div class="sheet" id="sheet" aria-hidden="true"></div>
+      </div>
+      <p class="balloon" id="balloon" role="alert" hidden></p>
+    </div>
+
+    <aside class="side">
+      <fieldset class="group">
+        <legend>Preview</legend>
+        <div class="mini-wrap sunk"><canvas id="mini" width="148" height="148" aria-label="How the code will look"></canvas></div>
+        <p class="hint">This is how the code will look.</p>
+      </fieldset>
+    </aside>
+  </div>
+
+  <div class="palette-row">
+    <div class="b95 current sunk" aria-hidden="true" style="pointer-events:none"><i id="current"></i></div>
+    <div class="swatches" id="swatches" role="group" aria-label="Colour palette"></div>
+  </div>
+
+  <div class="statusbar">
+    <p id="status" role="status">Ready. Enter a link to begin.</p>
+    <p id="coords">—</p>
+    <p id="zoomtxt">—</p>
   </div>
 </main>
-<script src="qr-engine.js"></script>
-<script src="regions.js"></script>
-<script src="app.js?v=20261116-1"></script>
+
+<div class="backdrop" id="save-dialog" hidden>
+  <div class="win dialog" role="alertdialog" aria-modal="true" aria-labelledby="save-title" aria-describedby="save-text">
+    <div class="titlebar"><span class="t" id="save-title">QRt</span></div>
+    <div class="content"><span class="icon" aria-hidden="true">❓</span><p id="save-text">Your drawing has not been saved. Save it before continuing?</p></div>
+    <div class="buttons">
+      <button type="button" class="b95" data-answer="save">Save</button>
+      <button type="button" class="b95" data-answer="discard">Don't save</button>
+      <button type="button" class="b95" data-answer="cancel">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="backdrop" id="help-dialog" hidden>
+  <div class="win dialog" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <div class="titlebar"><span class="t" id="help-title">How to use</span></div>
+    <div class="content"><span class="icon" aria-hidden="true">💡</span>
+      <div><p>1. Enter a link and press Create.<br>2. The code is dimmed and a few areas stay bright. Click an area's number (or press 1, 2, 3) to clear it. Then pick more areas or draw.<br>3. Draw with the pencil, eraser and colour picker. Only dark colours are offered, because light ones do not scan.<br>4. A change that would break scanning is refused with a note.<br>5. The preview shows the finished code. Save from the File menu.</p>
+      <p><b>Keyboard</b><br>P or B pencil, E eraser, I colour picker, A areas, H hand<br>Arrow keys move the cursor (Shift: 5 squares), Enter draws or picks<br>Hold Space and drag or use the arrows to move the view<br>[ and ] change colour, + - 0 or Ctrl+PgUp/PgDn zoom<br>Ctrl+Z undo, Ctrl+Y redo, Ctrl+S save PNG, Ctrl+Shift+S or F12 save SVG<br>N new, L or Ctrl+L link field, Alt+F/E/V/H or F10 menus, F1 help</p></div>
+    </div>
+    <div class="buttons"><button type="button" class="b95" data-answer="ok">OK</button></div>
+  </div>
+</div>
+
+<script src="qart-kit.js?v=20261210-2"></script>
+<script src="qr-engine.js?v=20261210-2"></script>
+<script src="regions.js?v=20261210-2"></script>
+<script src="app.js?v=20261210-2"></script>
 </body>
 </html>
-
-
-
-

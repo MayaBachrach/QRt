@@ -1,48 +1,29 @@
-# PROJECT_STATE — qArt
+# PROJECT_STATE — QRt
 
 ## Current version
-Hebrew VHS/VCR OSD editor, black #000000 and marker pink #FF0088.
-Based on main dbc6226c666e8f23436af7110ae1c3d1a420c119; updated 2026-11-16.
+Single-screen "old Windows Paint" editor for QR codes (2026-12-10). Replaces the pink/black keyboard console.
 
-## Authoritative design and interaction decisions
-- Latest user direction is a restrained VHS/VCR menu, superseding older "1955 terminal" wording.
-- Hebrew pixel headings, large readable local instructions, inverted active row and selection arrow.
-- Static 0.25px text softening only; QR modules and exports remain crisp. No flicker, popups, gradients or new colors.
-- Tab: URL → QR → remembered command → normal browser navigation. Shift+Tab reverses it.
-- URL: standard paste and Enter; Esc restores committed text and returns to the QR.
-- QR: arrows move; Space toggles; Tab/M opens the menu; Esc returns to URL.
-- Menu: arrows navigate, Enter/Space activate; Esc/M returns to the same QR cursor.
-- F searches, 1–3 previews/selects and focuses the QR, Del erases only a selected region; R resets, P/S export.
-- Coarse pointers also get a directional pad; URL generation has a click/touch submit control.
-- Disabled actions remain discoverable with aria-disabled and explanatory feedback.
-- No global single-letter shortcuts interfere with input or browser modifier shortcuts.
+## Flow
+- The window is always visible. Before a link exists the canvas says "new file".
+- Enter a link, then Create. The code is generated (error correction H, mask 0) and the worker searches for areas that can be cleared.
+- The 4th tool, "erase large areas", marks up to 3 areas at once on the barcode, loudly (striped fill, thick frame, big number badges, a "delete area N" label under the pointer). The worker offers the least-overlapping three. Clicking one clears it (verified), zooms in, shows a white grid and switches to the pencil. After link creation this tool is active automatically; selecting it again re-searches if the code changed.
+- Before a link exists the window shows a blank white sheet on the grey workspace, like a new Paint file; there is no notice box.
+- Zoom +/- and View > Whole barcode let the user draw anywhere. Ctrl+wheel zooms.
+- Tools: pencil, eraser (back to white), color picker, large-area eraser. Pencil/eraser/picker (eyedropper, then back to pencil). The palette offers only colours dark enough to stay readable on white (luma <= 115 of the 28 Paint colours; measured with the decoder). Light colours are refused with a note.
+- Every stroke is verified by decoding; batches fall back to module-by-module. Rejected edits are rolled back and a balloon/status note explains why (protected module, or code would stop scanning).
+- A live preview square shows the finished barcode while drawing.
+- Save as PNG/SVG (File menu). Changing the link or File > New while there are unsaved changes asks: save / don't save / cancel. The title shows * when unsaved; the browser also warns on closing.
 
-## Implementation
-- Existing QR engine, decoder and region algorithm are unchanged.
-- Cursor movement changes only two marker attributes and the readout, preserving SVG/module nodes.
-- Worker runs the existing bounded region search and decoder with the same 8px/module black/pink raster.
-- Worker failures/timeout retain the existing QR, regions and selection. UI stays navigable.
-- Individual edits and deletion still validate rendered SVG through the original decoder before acceptance.
-- Failed edits/deletions restore cell data; unavailable deletion is guarded in the operation itself.
-- Exports are produced from marker-free SVG; PNG and SVG contain no display filter.
+## Files
+- index.html, app.js: UI and logic. search-worker.js: area search (paint-aware). regions.js, qr-engine.js: unchanged search algorithm and bundled generator/decoder.
+- qart-kit.js: palette, rasteriser (white background), plus paused shape/dirt/AI helpers.
 
-## Validation
-Three implementation/review rounds: focus/rendering, asynchronous search/recovery, narrow/short layout and preview orientation.
-- Syntax checks, test.cjs (including actual PNG/SVG downloads), test-regions.cjs passed.
-- test-browser.cjs passed in isolated headless Chromium: real Clipboard API/Ctrl+V, input/Enter, Tab/Shift+Tab, arrows/Space, reserved protection, decoder rollback, search/select/delete/reset, exports, worker-load failure/retry, empty/oversized input recovery.
-- Automated layout and screenshots: 1280×900, 390×700, 320×568, 1024×500, 640×450 (200%-equivalent CSS viewport). No horizontal overflow; selected QR brought into view.
-- Screenshots visually inspected; this is not a human usability study.
-- Original reference images were not retrievable; styling follows the user's detailed VHS description and existing live design.
-- Physical phone-camera scanning, non-Chromium browsers and native browser zoom remain unverified.
+## Known limits
+- No keyboard drawing in this version. Touch can draw and zoom, but there is no pan gesture; choosing an area centres it.
+- Coloured codes may scan worse on some phones than the decoder suggests. Test saved files with the intended device.
+- test.cjs/test-browser.cjs target older versions and need updating; they need npm install.
 
 ## Run checks
-npm test
+node --check app.js; node --check search-worker.js; node --check qart-kit.js
 node test-regions.cjs
-node --check app.js
-node --check search-worker.js
-For browser regressions, install Playwright as a test tool, serve this directory locally, then:
-QART_URL=http://127.0.0.1:8766 node test-browser.cjs
-Browser output goes to test-output (ignored); test.cjs can also receive exported PNG/SVG paths.
-
-## Repository
-https://github.com/MayaBachrach/QR-playground
+node test-draw.cjs

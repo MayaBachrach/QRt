@@ -18,15 +18,15 @@
   }
   return {bands,valid};
  }
- async function search({size,reserved,dark,verify,progress=()=>{},limit=240}){
+ async function search({size,reserved,dark,verify,progress=()=>{},limit=240,max=3}){
   const {bands,valid}=candidates(size,reserved,dark),found=[];let tested=0;
   const check=async r=>{tested++;progress(tested);return verify(r)};
-  for(const band of bands){for(const r of band){if(tested>=limit)break;if(await check(r))found.push(r)}if(tested>=limit||found.length>=6)break}
+  for(const band of bands){for(const r of band){if(tested>=limit)break;if(await check(r))found.push(r)}if(tested>=limit||found.length>=Math.max(6,max*2))break}
   found.sort((a,b)=>b.w*b.h-a.w*a.h);
   // Locally expand successful regions; each expansion is checked as a whole.
   for(const r of found.slice(0,4)){let grew=true;while(grew&&tested<limit+64){grew=false;for(const trial of [{...r,x:r.x-1,w:r.w+1},{...r,w:r.w+1},{...r,y:r.y-1,h:r.h+1},{...r,h:r.h+1}]){if(valid(trial)&&await check(trial)){Object.assign(r,trial);grew=true;break}}}}
   found.sort((a,b)=>b.w*b.h-a.w*a.h);const unique=[];
-  for(const r of found){if(!unique.some(a=>a.x===r.x&&a.y===r.y&&a.w===r.w&&a.h===r.h))unique.push(r);if(unique.length===3)break}
+  for(const r of found){if(!unique.some(a=>a.x===r.x&&a.y===r.y&&a.w===r.w&&a.h===r.h))unique.push(r);if(unique.length===max)break}
   return {regions:unique,tested};
  }
  root.QRRegions={search,candidates};
