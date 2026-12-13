@@ -223,8 +223,9 @@ function selectStamp(group, index) {
   status("Stamp " + currentStamp().name + ". Click the code to place it.");
 }
 function buildStamps() {
-  const box = $("stamps");
-  box.replaceChildren();
+  // The group tabs stay put; only the stamps of the chosen group scroll.
+  const tabs = $("stamp-tabs");
+  tabs.replaceChildren();
   G.forEach((group, g) => {
     const tab = document.createElement("button");
     tab.type = "button";
@@ -233,9 +234,14 @@ function buildStamps() {
     tab.title = group.label;
     tab.setAttribute("aria-label", group.label);
     tab.setAttribute("aria-pressed", String(g === stampGroup));
-    tab.addEventListener("click", () => selectStamp(g, 0));
-    box.append(tab);
+    // On narrow screens only the current group shows; pressing it moves to the next group.
+    tab.addEventListener("click", () => selectStamp(g === stampGroup ? (g + 1) % G.length : g, 0));
+    tabs.append(tab);
   });
+  const box = $("stamps");
+  box.replaceChildren();
+  // Hebrew reads right to left: aleph sits at the right edge and the letters run leftwards.
+  box.dir = G[stampGroup].id === "hebrew" ? "rtl" : "ltr";
   G[stampGroup].stamps.forEach((s, i) => {
     const b = document.createElement("button");
     b.type = "button";
@@ -248,11 +254,13 @@ function buildStamps() {
     box.append(b);
   });
 }
-// Keep the chosen stamp in view inside the scrolling strip.
+// Keep the chosen stamp in view inside the scrolling strip (works in both directions).
 function revealSelectedStamp() {
   const box = $("stamps");
-  const chosen = box.querySelector('.swatch.stamp:not(.tab)[aria-pressed="true"]');
-  if (chosen) box.scrollLeft = chosen.offsetLeft - (box.clientWidth - chosen.offsetWidth) / 2;
+  const chosen = box.querySelector('.swatch.stamp[aria-pressed="true"]');
+  if (!chosen || box.hidden) return;
+  const c = chosen.getBoundingClientRect(), b = box.getBoundingClientRect();
+  box.scrollLeft += (c.left + c.width / 2) - (b.left + b.width / 2);
 }
 // Colour and stamp strips scroll with a mouse drag or the wheel (touch already swipes natively).
 for (const strip of [$("swatches"), $("stamps")]) {
@@ -353,6 +361,8 @@ function setTool(name) {
   stampDown = false;
   $("swatches").hidden = name === "stamp";
   $("stamps").hidden = name !== "stamp";
+  $("stamp-tabs").hidden = name !== "stamp";
+  if (name === "stamp") revealSelectedStamp();
   if (leavingArea) zoomTo(cleared[cleared.length - 1]);
   for (const button of document.querySelectorAll("[data-tool]")) {
     button.setAttribute("aria-pressed", String(button.dataset.tool === name));
