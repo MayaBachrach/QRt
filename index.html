@@ -133,9 +133,20 @@
   .palette-row { display: flex; gap: 8px; align-items: center; padding: 4px; flex-wrap: wrap; }
   .current { width: 2.6rem; height: 2.6rem; flex: none; padding: 4px; }
   .current i { display: block; width: 100%; height: 100%; border: 1px solid #000; }
-  .swatches { display: grid; grid-template-columns: repeat(14, 1.5rem); gap: 1px; direction: ltr; }
+  .swatches { position: relative; display: grid; grid-template-columns: repeat(14, 1.5rem); gap: 1px; direction: ltr; }
   .swatches[hidden] { display: none; }
-  .stamps { grid-template-columns: repeat(15, 1.5rem); }
+  /* Stamp strip: one scrollable row with every stamp and letter; drag with the mouse, wheel, or swipe */
+  .stamps { display: flex; flex: 1 1 0; min-width: 0; gap: 1px; overflow-x: auto; overflow-y: hidden; cursor: grab; overscroll-behavior-x: contain; }
+  .stamps[hidden] { display: none; }
+  .stamps .swatch { flex: none; }
+  /* Scrollbar in the Windows 9x look: grey bevelled thumb, dithered track, pixel arrows */
+  .swatches::-webkit-scrollbar { height: 16px; background: #DFDFDF; }
+  .swatches::-webkit-scrollbar-track { background: repeating-conic-gradient(#FFF 0 25%, #C0C0C0 0 50%) 0 0 / 2px 2px; }
+  .swatches::-webkit-scrollbar-thumb { background: #C0C0C0; min-width: 16px; border: 1px solid; border-color: #FFF #000 #000 #FFF; box-shadow: inset -1px -1px #808080; }
+  .swatches::-webkit-scrollbar-button:horizontal:decrement, .swatches::-webkit-scrollbar-button:horizontal:increment { width: 16px; background-color: #C0C0C0; border: 1px solid; border-color: #FFF #000 #000 #FFF; background-repeat: no-repeat; background-position: center; background-size: 8px 8px; }
+  .swatches::-webkit-scrollbar-button:horizontal:decrement { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath d='M6 0L6 8L1 4Z' fill='%23000'/%3E%3C/svg%3E"); }
+  .swatches::-webkit-scrollbar-button:horizontal:increment { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath d='M2 0L2 8L7 4Z' fill='%23000'/%3E%3C/svg%3E"); }
+  .swatches::-webkit-scrollbar-corner { background: #C0C0C0; }
   .swatch.stamp { background: #C0C0C0; padding: 1px; }
   .swatch.stamp svg { display: block; width: 100%; height: 100%; fill: #000; }
   .swatch.stamp.tab { background: #DFDFDF; }
@@ -175,8 +186,7 @@
     .addr input { font-size: 16px; }
     /* Small screens: every row stays one line high, so the drawing gets the room */
     .palette-row { flex-wrap: nowrap; }
-    .swatches { display: flex; flex: 1 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-    .swatches::-webkit-scrollbar { display: none; }
+    .swatches { display: flex; flex: 1 1 auto; min-width: 0; overflow-x: auto; }
     .swatch { flex: none; width: 2rem; height: 2rem; }
     .statusbar { grid-template-columns: minmax(0, 1fr) auto; }
     .statusbar p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -331,10 +341,10 @@
   </div>
 </div>
 
-<script src="qart-kit.js?v=20261211-4"></script>
-<script src="stamps.js?v=20261211-4"></script>
-<script src="qr-engine.js?v=20261211-4"></script>
-<script src="regions.js?v=20261211-4"></script>
-<script src="app.js?v=20261211-4"></script>
+<script src="qart-kit.js?v=20261213-1"></script>
+<script src="stamps.js?v=20261213-1"></script>
+<script src="qr-engine.js?v=20261213-1"></script>
+<script src="regions.js?v=20261213-1"></script>
+<script src="app.js?v=20261213-1"></script>
 </body>
 </html>

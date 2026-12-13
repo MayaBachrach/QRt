@@ -218,6 +218,7 @@ function stampSvg(rows) {
 function selectStamp(group, index) {
   stampGroup = group; stampIndex = index;
   buildStamps();
+  revealSelectedStamp();
   redraw();
   status("Stamp " + currentStamp().name + ". Click the code to place it.");
 }
@@ -246,6 +247,40 @@ function buildStamps() {
     b.addEventListener("click", () => selectStamp(stampGroup, i));
     box.append(b);
   });
+}
+// Keep the chosen stamp in view inside the scrolling strip.
+function revealSelectedStamp() {
+  const box = $("stamps");
+  const chosen = box.querySelector('.swatch.stamp:not(.tab)[aria-pressed="true"]');
+  if (chosen) box.scrollLeft = chosen.offsetLeft - (box.clientWidth - chosen.offsetWidth) / 2;
+}
+// Colour and stamp strips scroll with a mouse drag or the wheel (touch already swipes natively).
+for (const strip of [$("swatches"), $("stamps")]) {
+  let drag = null, moved = false;
+  strip.addEventListener("pointerdown", (event) => {
+    if (event.pointerType !== "mouse" || event.button !== 0) return;
+    drag = { x: event.clientX, left: strip.scrollLeft };
+    moved = false;
+  });
+  strip.addEventListener("pointermove", (event) => {
+    if (!drag) return;
+    const dx = event.clientX - drag.x;
+    if (!moved && Math.abs(dx) < 4) return;
+    moved = true;
+    strip.scrollLeft = drag.left - dx;
+  });
+  for (const type of ["pointerup", "pointercancel", "pointerleave"]) strip.addEventListener(type, () => { drag = null; });
+  // A drag should not also press the stamp or colour it ended on.
+  strip.addEventListener("click", (event) => {
+    if (!moved) return;
+    event.stopPropagation(); event.preventDefault();
+    moved = false;
+  }, true);
+  strip.addEventListener("wheel", (event) => {
+    if (strip.scrollWidth <= strip.clientWidth || Math.abs(event.deltaY) < Math.abs(event.deltaX)) return;
+    strip.scrollLeft += event.deltaY;
+    event.preventDefault();
+  }, { passive: false });
 }
 function cycleStamp(step) {
   const all = G.flatMap((group, g) => group.stamps.map((_, i) => [g, i]));
