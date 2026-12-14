@@ -23,6 +23,8 @@ let searchedAt = -1;     // editCount when the areas were last searched
 let cell = 0;            // pixels per module on screen
 let fitCell = 0;
 let busy = false;
+let working = 0;         // multi-step edits in progress (stamp, fill, stroke)
+const wait = () => new Promise((resolve) => setTimeout(resolve, 25));
 let searching = false;
 let dirty = false;
 let hover = -1;
@@ -305,6 +307,10 @@ function stampOrigin(cx, cy, s) {
 }
 async function placeStamp(cx, cy) {
   if (!code) return;
+  working++;
+  try { await placeStampNow(cx, cy); } finally { working--; }
+}
+async function placeStampNow(cx, cy) {
   const s = currentStamp();
   const w = s.rows[0].length, h = s.rows.length;
   const o = stampOrigin(cx, cy, s);
@@ -792,6 +798,7 @@ async function findRegions() {
   } finally {
     searching = false;
     draw();
+    if (mine !== payload && code && tool === "area") findRegions();
   }
 }
 async function chooseRegion(index) {
@@ -833,6 +840,10 @@ function moduleXY(event) {   // like moduleAt, but clamped to the code so a drag
   return { x: clamp(Math.floor((event.clientX - box.left) / cell) - 4), y: clamp(Math.floor((event.clientY - box.top) / cell) - 4) };
 }
 async function applyFill() {
+  working++;
+  try { await applyFillNow(); } finally { working--; }
+}
+async function applyFillNow() {
   const m = marquee;
   marquee = null;
   redraw();
@@ -900,13 +911,13 @@ function restore(state) {
   if (tool === "area") findRegions();
 }
 function undo() {
-  if (busy || stroke.active || !past.length) return;
+  if (busy || working || stroke.active || !past.length) return;
   future.push(snap());
   restore(past.pop());
   status("Undo.");
 }
 function redo() {
-  if (busy || stroke.active || !future.length) return;
+  if (busy || working || stroke.active || !future.length) return;
   past.push(snap());
   restore(future.pop());
   status("Redo.");
@@ -915,12 +926,13 @@ const stroke = { active: false, last: -1, pending: [], draining: false, rgb: BLA
 async function drain() {
   if (stroke.draining) return;
   stroke.draining = true;
+  working++;
   try {
     while (stroke.pending.length) {
       if (busy) { await new Promise((resolve) => setTimeout(resolve, 25)); continue; }
       await paintCells(stroke.pending.splice(0), stroke.rgb);
     }
-  } finally { stroke.draining = false; }
+  } finally { stroke.draining = false; working--; }
 }
 function strokeTo(index) {
   if (index < 0 || index === stroke.last) return;
@@ -939,8 +951,13 @@ canvas.addEventListener("pointerdown", (event) => {
       stampDown = false;
       if (stroke.active && stroke.before) {   // the first finger was only the start of a pan
         stroke.active = false; stroke.pending.length = 0;
-        cells = Uint8Array.from(stroke.before.cells); inks = Int32Array.from(stroke.before.inks);
-        draw(); drawMini();
+        const before = stroke.before, forCode = code;
+        (async () => {
+          while (stroke.draining || busy) await wait();
+          if (code !== forCode) return;
+          cells = Uint8Array.from(before.cells); inks = Int32Array.from(before.inks);
+          draw(); drawMini();
+        })();
       }
       return;
     }
@@ -1127,7 +1144,7 @@ async function leaveWork() {
   return true;
 }
 async function newFile() {
-  if (busy) return;
+  if (busy || working) { status("Still checking the last change. Try again in a moment."); return; }
   if (!(await leaveWork())) return;
   code = null; cells = null; inks = null; payload = "";
   regions = []; selectedRegion = null; hover = -1;
@@ -1143,7 +1160,7 @@ async function newFile() {
   linkInput.focus();
 }
 async function generate(raw) {
-  if (busy) return;
+  if (busy || working) { status("Still checking the last change. Try again in a moment."); return; }
   const text = raw.trim();
   if (!text) { note("Enter a link or some text to make a code."); return; }
   if (code && text === payload) { status("That is already the current link."); return; }
