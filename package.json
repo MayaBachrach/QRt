@@ -4,7 +4,7 @@
   "description": "Interactive QR module drawing with verified error correction",
   "scripts": {
     "build": "esbuild engine.js --bundle --minify --outfile=qr-engine.js",
-    "test": "node test.cjs"
+    "test": "node test-regions.cjs && node test-draw.cjs"
   },
   "keywords": [],
   "author": "",
