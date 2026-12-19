@@ -378,7 +378,7 @@ function setTool(name) {
     pencil: "Pencil: click a square to colour it.",
     eraser: "Eraser: turns a square back to white.",
     stamp: "Stamp: pick a stamp below, then click the code. Works best inside cleared areas.",
-    fill: "Fill: drag a box. Every black square inside takes the chosen colour.",
+    fill: "Fill: drag a box. Every dark square inside (black or already coloured) takes the chosen colour.",
     area: "Click an area number.",
     hand: "Hand: drag to move around the zoomed code. Arrow keys work too."
   }[name]);
@@ -848,12 +848,11 @@ async function applyFillNow() {
   marquee = null;
   redraw();
   if (!m || !code) return;
-  if (color === BLACK) { note("Pick a colour other than black first."); return; }
   const list = [];
   for (let y = Math.min(m.y0, m.y1); y <= Math.max(m.y0, m.y1); y++)
     for (let x = Math.min(m.x0, m.x1); x <= Math.max(m.x0, m.x1); x++)
-      if (colorOf(y * size + x) === BLACK) list.push(y * size + x);
-  if (!list.length) { note("There are no black squares in that box."); return; }
+      if (colorOf(y * size + x) !== WHITE) list.push(y * size + x);   // black or already coloured: recolour both
+  if (!list.length) { note("There are no dark squares in that box."); return; }
   while (busy) await new Promise((r) => setTimeout(r, 25));
   const before = snap();
   await paintCells(list, color);
